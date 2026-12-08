@@ -73,7 +73,17 @@ function drawReferee(ctx, r) {
 }
 
 function render(state, t) {
+  const cam = state.cam ?? { x: 640, y: 360, zoom: 1 };
   ctx.save();
+  ctx.fillStyle = '#05090f';
+  ctx.fillRect(0, 0, CANVAS.w, CANVAS.h);
+  if (cam.zoom !== 1) {
+    // A closer camera, for the scenes that want one: everything but the broadcast
+    // furniture is drawn through this transform.
+    ctx.translate(cam.x, cam.y);
+    ctx.scale(cam.zoom, cam.zoom);
+    ctx.translate(-cam.x, -cam.y);
+  }
   drawStands(ctx, state, t);
   drawTurf(ctx, state.weather.rain);
   drawMarkings(ctx);
@@ -91,7 +101,10 @@ function render(state, t) {
   drawBall(ctx, state.ball);
   drawRain(ctx, state.weather.rain, t, state.weather.wind);
   drawConfetti(ctx, state);
+  ctx.restore();
   drawHud(ctx, state, t);
+
+  ctx.save();
 
   // The frame: a hairline so the picture reads as a broadcast still.
   ctx.strokeStyle = 'rgba(120,160,190,0.18)';

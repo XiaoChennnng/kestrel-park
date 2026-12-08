@@ -15,13 +15,33 @@ const people = [];
 for (const band of BANDS) {
   const rowH = (band.bottom - band.top) / band.rows;
   for (let r = 0; r < band.rows; r++) {
-    const per = 92 - r * 4;
+    const per = 100 - r * 4;
     for (let i = 0; i < per; i++) {
-      const x = (i + 0.5) * (1280 / per) + rng.jitter(5);
+      const x = -60 + (i + 0.5) * (1400 / per) + rng.jitter(5);
       const y = band.top + rowH * (r + 0.5) + rng.jitter(2);
       const roll = rng.next();
       const color = roll < 0.36 ? CLUBS[0].shirt : roll < 0.66 ? CLUBS[1].shirt : roll < 0.74 ? '#e2564a' : roll < 0.82 ? '#e8eef2' : '#2b3a4d';
       people.push({ x, y, color, phase: rng.range(0, 6.28), size: rng.range(2.0, 3.2), lift: rng.range(0, 1) });
+    }
+  }
+}
+
+// The ends: two banks of people behind the goals, so a camera that looks into a
+// goalmouth sees a crowd behind the net rather than empty night air.
+const ENDS = [
+  { left: -240, right: 20 },
+  { left: 1266, right: 1520 },
+];
+for (const end of ENDS) {
+  const cols = Math.max(6, Math.round((end.right - end.left) / 7));
+  const rows = 76;
+  for (let c = 0; c < cols; c++) {
+    for (let r = 0; r < rows; r++) {
+      const x = end.left + (c + 0.5) * ((end.right - end.left) / cols) + rng.jitter(2.5);
+      const y = 6 + (r + 0.5) * (708 / rows) + rng.jitter(2.5);
+      const roll = rng.next();
+      const color = roll < 0.34 ? CLUBS[0].shirt : roll < 0.64 ? CLUBS[1].shirt : roll < 0.72 ? '#e2564a' : roll < 0.8 ? '#e8eef2' : '#2b3a4d';
+      people.push({ x, y, color, phase: rng.range(0, 6.28), size: rng.range(1.5, 2.4), lift: rng.range(0, 1), far: true });
     }
   }
 }
@@ -42,7 +62,7 @@ export function drawStands(ctx, state, t) {
   sky.addColorStop(0.5, '#0d1727');
   sky.addColorStop(1, '#0a1220');
   ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, 1280, 720);
+  ctx.fillRect(-900, -600, 3080, 1920);
 
   // Roof shadow over each band.
   for (const band of BANDS) {
@@ -51,7 +71,7 @@ export function drawStands(ctx, state, t) {
     g.addColorStop(0.35, 'rgba(14,22,34,0.92)');
     g.addColorStop(1, 'rgba(6,10,18,0.98)');
     ctx.fillStyle = g;
-    ctx.fillRect(0, band.top - 16, 1280, band.bottom - band.top + 24);
+    ctx.fillRect(-900, band.top - 16, 3080, band.bottom - band.top + 24);
   }
 
   // The crowd. A goal sends a wave through the rows.
@@ -61,7 +81,7 @@ export function drawStands(ctx, state, t) {
     if (celebration > 0) lift = Math.max(0, Math.sin(t * 9 + p.phase)) * 5 * p.lift;
     else lift = Math.sin(t * 1.3 + p.phase) * 0.7;
     ctx.fillStyle = p.color;
-    ctx.globalAlpha = 0.72 + p.lift * 0.25;
+    ctx.globalAlpha = (p.far ? 0.38 : 0.72) + p.lift * (p.far ? 0.12 : 0.25);
     ctx.fillRect(p.x - p.size / 2, p.y - lift, p.size, p.size * 1.5);
   }
   ctx.globalAlpha = 1;
@@ -92,17 +112,17 @@ export function drawStands(ctx, state, t) {
 function drawBoards(ctx, y, dir) {
   const h = 16;
   ctx.fillStyle = '#0a1119';
-  ctx.fillRect(0, y, 1280, h);
+  ctx.fillRect(-300, y, 1880, h);
   ctx.save();
   ctx.beginPath();
-  ctx.rect(0, y, 1280, h);
+  ctx.rect(-300, y, 1880, h);
   ctx.clip();
   ctx.font = '700 10px "Trebuchet MS", system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  let x = 30;
+  let x = -290;
   let i = 0;
-  while (x < 1280) {
+  while (x < 1580) {
     const w = 128;
     const hot = (i + Math.floor(y)) % BOARDS.length;
     ctx.fillStyle = i % 2 === 0 ? '#10202f' : '#12283a';
@@ -116,8 +136,8 @@ function drawBoards(ctx, y, dir) {
   ctx.strokeStyle = 'rgba(120,170,210,0.22)';
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.moveTo(0, y + (dir > 0 ? h : 0));
-  ctx.lineTo(1280, y + (dir > 0 ? h : 0));
+  ctx.moveTo(-300, y + (dir > 0 ? h : 0));
+  ctx.lineTo(1580, y + (dir > 0 ? h : 0));
   ctx.stroke();
 }
 
@@ -129,7 +149,7 @@ function drawFloodlights(ctx, t) {
     g.addColorStop(0.35, 'rgba(190,220,240,0.05)');
     g.addColorStop(1, 'rgba(190,220,240,0)');
     ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 1280, 720);
+    ctx.fillRect(-900, -600, 3080, 1920);
   }
   // Four banks of lamps on the roof line.
   for (const [x, y] of [[210, 6], [1070, 6], [210, 714], [1070, 714]]) {
@@ -145,11 +165,11 @@ function drawFloodlights(ctx, t) {
     ctx.globalAlpha = 1;
   }
   // Vignette.
-  const vig = ctx.createRadialGradient(640, 360, 260, 640, 360, 780);
+  const vig = ctx.createRadialGradient(640, 360, 300, 640, 360, 900);
   vig.addColorStop(0, 'rgba(0,0,0,0)');
   vig.addColorStop(1, 'rgba(0,0,0,0.55)');
   ctx.fillStyle = vig;
-  ctx.fillRect(0, 0, 1280, 720);
+  ctx.fillRect(-900, -600, 3080, 1920);
 }
 
 /** Confetti from a goal, drawn over everything. */

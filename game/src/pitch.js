@@ -38,6 +38,18 @@ export function drawTurf(ctx, wet) {
     ctx.fillRect(gx - 120, CENTRE.y - 120, 240, 240);
   }
 
+  // Pools of light: four banks on the roof, so the turf is never one flat green.
+  for (const [lx, ly, r] of [[250, 150, 430], [1030, 150, 430], [250, 560, 430], [1030, 560, 430]]) {
+    const lg = ctx.createRadialGradient(lx, ly, 20, lx, ly, r);
+    lg.addColorStop(0, 'rgba(226,244,255,0.10)');
+    lg.addColorStop(0.55, 'rgba(210,236,250,0.045)');
+    lg.addColorStop(1, 'rgba(210,236,250,0)');
+    ctx.fillStyle = lg;
+    ctx.beginPath();
+    ctx.ellipse(lx, ly, r * 1.15, r * 0.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   if (wet > 0) {
     // Standing water: soft bright smears along the flanks.
     ctx.save();

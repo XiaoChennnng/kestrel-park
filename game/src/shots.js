@@ -56,6 +56,37 @@ function attack(seed) {
   return state;
 }
 
+function strike(seed) {
+  // A shot on its way to the right-hand goal, with the box crowded: the scene the
+  // camera goes in close for.
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const state = newMatch(seed + attempt * 67, 'rain');
+    runUntil(
+      state,
+      (s) => {
+        if (s.phase !== 'play' || s.ball.z < 8 || s.ball.x < 900 || s.ball.x > 1240) return false;
+        let near = 0;
+        for (const team of s.teams) {
+          for (const p of team.players) {
+            if (Math.hypot(p.x - s.ball.x, p.y - s.ball.y) < 190) near++;
+          }
+        }
+        return near >= 4;
+      },
+      5600,
+    );
+    if (state.phase === 'play' && state.ball.x > 900 && state.ball.z > 8) {
+      state.cam = { x: 1318, y: Math.max(300, Math.min(430, state.ball.y)), zoom: 1.9 };
+      state.commentary = 'Struck from the edge of the box — and the keeper is going the right way.';
+      return state;
+    }
+  }
+  const state = newMatch(seed, 'rain');
+  advance(state, 900);
+  state.cam = { x: 1318, y: 360, zoom: 1.9 };
+  return state;
+}
+
 function goal(seed) {
   for (let attempt = 0; attempt < 8; attempt++) {
     const state = newMatch(seed + attempt * 53, 'rain');
@@ -90,6 +121,7 @@ export function buildShot(name, seed = 7) {
   const spec = SHOT_SCENARIOS[name] ?? SHOT_SCENARIOS.kickoff;
   let state;
   if (name === 'attack') state = attack(seed);
+  else if (name === 'strike') state = strike(seed);
   else if (name === 'goal') state = goal(seed);
   else if (name === 'fulltime') state = fulltime(seed);
   else state = kickoff(seed);

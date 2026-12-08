@@ -156,6 +156,7 @@ export const SHOT_SCENARIOS = {
   kickoff: { label: 'KICK-OFF', steps: 96, weather: 'clear' },
   attack: { label: 'ATTACK', steps: 900, weather: 'rain' },
   goal: { label: 'GOAL', steps: 620, weather: 'rain' },
+  strike: { label: 'STRIKE', steps: 900, weather: 'rain' },
   fulltime: { label: 'FULL-TIME', steps: 1180, weather: 'clear' },
 };
 
